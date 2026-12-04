@@ -125,19 +125,11 @@
   </div>
 
   <div class="body">
-    <label for="turma">1. Selecione a Turma / Etapa</label>
+    <label for="turma">1. Selecione a Turma (Nº - Catequista)</label>
     <select id="turma">
-      <option value="">Selecione a turma...</option>
-      <option value="1ª Etapa">1ª Etapa</option>
-      <option value="2ª Etapa">2ª Etapa</option>
-      <option value="3ª Etapa">3ª Etapa</option>
-      <option value="4ª Etapa">4ª Etapa</option>
-      <option value="5ª Etapa">5ª Etapa</option>
-      <option value="Preparação Próxima">Preparação Próxima</option>
-      <option value="1ª Específica">1ª Específica</option>
-      <option value="2ª Específica">2ª Específica</option>
-      <option value="3ª Específica">3ª Específica</option>
+      <option value="">Carregando turmas...</option>
     </select>
+    <div id="infoTurmas" class="hint">Formato esperado na planilha: "número da turma - nome do catequista".</div>
 
     <label for="dataEncontro">2. Data do Encontro</label>
     <input type="date" id="dataEncontro" required>
@@ -147,7 +139,7 @@
     <select id="catequizando" disabled>
       <option value="">Primeiro selecione uma turma...</option>
     </select>
-    <div id="infoCadastro" class="hint">Carregando lista de catequizandos...</div>
+    <div id="infoCadastro" class="hint">Aguardando carregamento do cadastro...</div>
 
     <label for="observacao">Observação / Justificativa (opcional)</label>
     <input type="text" id="observacao" placeholder="Ex.: Chegou atrasado, atestado médico, viagem...">
@@ -183,6 +175,42 @@
     document.getElementById("dataEncontro").value = `${ano}-${mes}-${dia}`;
   }
 
+  function preencherTurmas() {
+    const selectTurma = document.getElementById("turma");
+    const infoTurmas = document.getElementById("infoTurmas");
+
+    const turmasUnicas = [...new Set(
+      cadastroCompleto
+        .map(item => item.turma)
+        .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
+
+    selectTurma.innerHTML = "";
+
+    if (turmasUnicas.length === 0) {
+      const optVazio = document.createElement("option");
+      optVazio.value = "";
+      optVazio.textContent = "Nenhuma turma cadastrada ainda";
+      selectTurma.appendChild(optVazio);
+      infoTurmas.textContent = 'Preencha a coluna B da aba Cadastro no formato "número da turma - nome do catequista".';
+      return;
+    }
+
+    const optPadrao = document.createElement("option");
+    optPadrao.value = "";
+    optPadrao.textContent = "Selecione a turma...";
+    selectTurma.appendChild(optPadrao);
+
+    turmasUnicas.forEach(turma => {
+      const opt = document.createElement("option");
+      opt.value = turma;
+      opt.textContent = turma;
+      selectTurma.appendChild(opt);
+    });
+
+    infoTurmas.textContent = `${turmasUnicas.length} turma(s) carregada(s) da planilha.`;
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
     definirDataHoje();
     const infoEl = document.getElementById("infoCadastro");
@@ -191,10 +219,12 @@
       .then(res => res.json())
       .then(dados => {
         cadastroCompleto = Array.isArray(dados) ? dados : [];
-        infoEl.textContent = `${cadastroCompleto.length} catequizandos carregados da aba Cadastro.`;
+        preencherTurmas();
+        infoEl.textContent = `${cadastroCompleto.length} catequizando(s) carregado(s) da aba Cadastro.`;
       })
       .catch(() => {
-        infoEl.textContent = "Não foi possível carregar a aba Cadastro. Verifique a publicação do Apps Script.";
+        preencherTurmas();
+        infoEl.textContent = "Não foi possível carregar o cadastro. Verifique a publicação do Apps Script.";
       });
   });
 
@@ -217,7 +247,7 @@
     selectAluno.disabled = false;
 
     if (filtrados.length === 0) {
-      selectAluno.innerHTML = '<option value="">Nenhum catequizando encontrado nesta turma</option>';
+      selectAluno.innerHTML = '<option value="">Nenhum catequizando nesta turma</option>';
       return;
     }
 
