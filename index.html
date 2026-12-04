@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Check-in Catequese</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .card {
+      background: #fff;
+      max-width: 460px;
+      width: 100%;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    .header {
+      background: #1e3a8a;
+      color: #fff;
+      text-align: center;
+      padding: 18px;
+    }
+    .header img {
+      max-width: 100%;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+    .header p {
+      margin: 6px 0 0;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+    .body {
+      padding: 20px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+      font-size: 0.9rem;
+    }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+      box-sizing: border-box;
+      background: #fff;
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: -12px;
+      margin-bottom: 14px;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      padding: 13px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      color: #fff;
+      transition: opacity 0.2s;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn-presente {
+      background: #16a34a;
+    }
+    .btn-falta {
+      background: #dc2626;
+    }
+    .btn-justificada {
+      background: #d97706;
+    }
+    .status {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .status.info { display: block; background: #e0f2fe; color: #0369a1; }
+    .status.ok { display: block; background: #dcfce7; color: #15803d; }
+    .status.erro { display: block; background: #fee2e2; color: #b91c1c; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <img src="https://raw.githubusercontent.com/pnscpastoraldacatequese-commits/RegistroDePresenca2026/main/CABE%C3%87ALHO.jpeg" alt="Cabeçalho Catequese" onerror="this.style.display='none'">
+    <h1>Check-in na Catequese</h1>
+    <p>Chamada por Turma • Presença, Atraso e Falta</p>
+  </div>
+
+  <div class="body">
+    <label for="turma">1. Selecione a Turma / Etapa</label>
+    <select id="turma">
+      <option value="">Selecione a turma...</option>
+      <option value="1ª Etapa">1ª Etapa</option>
+      <option value="2ª Etapa">2ª Etapa</option>
+      <option value="3ª Etapa">3ª Etapa</option>
+      <option value="4ª Etapa">4ª Etapa</option>
+      <option value="5ª Etapa">5ª Etapa</option>
+      <option value="Preparação Próxima">Preparação Próxima</option>
+      <option value="1ª Específica">1ª Específica</option>
+      <option value="2ª Específica">2ª Específica</option>
+      <option value="3ª Específica">3ª Específica</option>
+    </select>
+
+    <label for="dataEncontro">2. Data do Encontro</label>
+    <input type="date" id="dataEncontro" required>
+    <div class="hint">Inicia na data de hoje. Altere para registrar falta justificada em outra data ou corrigir atraso.</div>
+
+    <label for="catequizando">3. Selecione o Catequizando</label>
+    <select id="catequizando" disabled>
+      <option value="">Primeiro selecione uma turma...</option>
+    </select>
+    <div id="infoCadastro" class="hint">Carregando lista de catequizandos...</div>
+
+    <label for="observacao">Observação / Justificativa (opcional)</label>
+    <input type="text" id="observacao" placeholder="Ex.: Chegou atrasado, atestado médico, viagem...">
+
+    <div class="btn-grid">
+      <button type="button" class="btn-presente" onclick="registrar('PRESENTE (Check-in)')">
+        Check-in / Presente
+      </button>
+      <div class="btn-row-2">
+        <button type="button" class="btn-falta" onclick="registrar('FALTA')">
+          Falta
+        </button>
+        <button type="button" class="btn-justificada" onclick="registrar('FALTA JUSTIFICADA')">
+          Falta Justificada
+        </button>
+      </div>
+    </div>
+
+    <div id="status" class="status"></div>
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzqFwRs32u0C78FpWSOI-v8rmA4hVUkITKdDxmhvCWeUShUKG0YRCiONFRiPApDRSU/exec";
+
+  let cadastroCompleto = [];
+
+  function definirDataHoje() {
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+    const dia = String(hoje.getDate()).padStart(2, "0");
+    document.getElementById("dataEncontro").value = `${ano}-${mes}-${dia}`;
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    definirDataHoje();
+    const infoEl = document.getElementById("infoCadastro");
+
+    fetch(SCRIPT_URL)
+      .then(res => res.json())
+      .then(dados => {
+        cadastroCompleto = Array.isArray(dados) ? dados : [];
+        infoEl.textContent = `${cadastroCompleto.length} catequizandos carregados da aba Cadastro.`;
+      })
+      .catch(() => {
+        infoEl.textContent = "Não foi possível carregar a aba Cadastro. Verifique a publicação do Apps Script.";
+      });
+  });
+
+  document.getElementById("turma").addEventListener("change", function () {
+    const turmaSelecionada = this.value;
+    const selectAluno = document.getElementById("catequizando");
+
+    selectAluno.innerHTML = "";
+
+    if (!turmaSelecionada) {
+      selectAluno.disabled = true;
+      selectAluno.innerHTML = '<option value="">Primeiro selecione uma turma...</option>';
+      return;
+    }
+
+    const filtrados = cadastroCompleto
+      .filter(item => item.turma.toLowerCase() === turmaSelecionada.toLowerCase())
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
+    selectAluno.disabled = false;
+
+    if (filtrados.length === 0) {
+      selectAluno.innerHTML = '<option value="">Nenhum catequizando encontrado nesta turma</option>';
+      return;
+    }
+
+    const optPadrao = document.createElement("option");
+    optPadrao.value = "";
+    optPadrao.textContent = `Selecione o catequizando (${filtrados.length})...`;
+    selectAluno.appendChild(optPadrao);
+
+    filtrados.forEach(aluno => {
+      const opt = document.createElement("option");
+      opt.value = aluno.nome;
+      opt.textContent = aluno.nome;
+      selectAluno.appendChild(opt);
+    });
+  });
+
+  function mostrarStatus(msg, tipo) {
+    const el = document.getElementById("status");
+    el.textContent = msg;
+    el.className = "status " + tipo;
+  }
+
+  function travarBotoes(travar) {
+    document.querySelectorAll("button").forEach(b => b.disabled = travar);
+  }
+
+  function registrar(statusPresenca) {
+    const turma = document.getElementById("turma").value;
+    const dataEncontro = document.getElementById("dataEncontro").value;
+    const nome = document.getElementById("catequizando").value;
+    const observacao = document.getElementById("observacao").value.trim();
+
+    if (!turma || !dataEncontro || !nome) {
+      mostrarStatus("Selecione a turma, a data do encontro e o catequizando.", "erro");
+      return;
+    }
+
+    if (statusPresenca === "FALTA JUSTIFICADA" && !observacao) {
+      mostrarStatus("Para Falta Justificada, preencha o motivo no campo Observação / Justificativa.", "erro");
+      document.getElementById("observacao").focus();
+      return;
+    }
+
+    travarBotoes(true);
+    mostrarStatus("Salvando registro na planilha...", "info");
+
+    const payload = {
+      turma: turma,
+      dataEncontro: dataEncontro,
+      nome: nome,
+      status: statusPresenca,
+      observacao: observacao
+    };
+
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+    .then(() => {
+      const partes = dataEncontro.split("-");
+      const dataBR = `${partes[2]}/${partes[1]}/${partes[0]}`;
+      mostrarStatus(`${statusPresenca} salvo para ${nome} (${turma}) em ${dataBR}.`, "ok");
+
+      document.getElementById("catequizando").value = "";
+      document.getElementById("observacao").value = "";
+      travarBotoes(false);
+    })
+    .catch(() => {
+      mostrarStatus("Erro de conexão ao salvar. Tente novamente.", "erro");
+      travarBotoes(false);
+    });
+  }
+</script>
+</body>
+</html>
